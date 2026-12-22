@@ -1,0 +1,5 @@
+state,employee_id,scheduled_days,payable_days,unpaid_days,unresolved_days
+before_approval,DEMO-001,20,19,0,1
+before_approval,DEMO-002,20,19,1,0
+after_approval,DEMO-001,20,20,0,0
+after_approval,DEMO-002,20,19,1,0

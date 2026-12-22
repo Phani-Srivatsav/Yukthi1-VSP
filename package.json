@@ -1,0 +1,36 @@
+{
+  "name": "yuktione",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1",
+    "start:hosted": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/database.mjs migrate",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/database.mjs seed",
+    "demo:load": "node --env-file-if-exists=.env.local scripts/load-demo.mjs",
+    "demo:leadership": "node --env-file-if-exists=.env.local scripts/database.mjs demo-leadership"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.30",
+    "csv-parse": "6.2.1",
+    "next": "16.5.2",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@playwright/cli": "0.1.26",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

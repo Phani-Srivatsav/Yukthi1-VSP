@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+!.env.customer.example
+/.customer/
+*.tsbuildinfo
+next-env.d.ts
+.playwright/
+.playwright-cli/
+/.vercel/
+/employee_data template.xlsx
+/YukthiOne - One Platform. Every People Solution..pdf

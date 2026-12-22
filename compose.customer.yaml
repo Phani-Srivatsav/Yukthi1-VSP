@@ -1,0 +1,87 @@
+name: yuktione-customer
+
+x-app-environment: &app-environment
+  YUKTIONE_CUSTOMER_HOSTED: "1"
+  YUKTI_CAMPUS_IP: ${YUKTI_CAMPUS_IP:?Set the school host LAN address}
+  DATABASE_URL: postgresql://yuktione_app:${YUKTI_DB_APP_PASSWORD:?Set an app database password}@postgres:5432/yuktione
+  BETTER_AUTH_URL: ${YUKTI_PUBLIC_ORIGIN:?Set the school HTTPS origin}
+  BETTER_AUTH_SECRET: ${YUKTI_AUTH_SECRET:?Set an authentication secret}
+  SCHOOL_SETUP_OPERATOR_EMAIL: ${SCHOOL_SETUP_OPERATOR_EMAIL:-}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${YUKTI_DB_ADMIN_PASSWORD:?Set a database admin password}
+      YUKTI_DB_APP_PASSWORD: ${YUKTI_DB_APP_PASSWORD:?Set an app database password}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - school-data:/var/lib/postgresql/data
+      - ./deploy/customer/init-postgres.sh:/docker-entrypoint-initdb.d/10-yuktione.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    image: yuktione-customer:local
+    pull_policy: never
+    environment: *app-environment
+    command: ["sh", "-c", "node scripts/customer-config.mjs && npm run db:migrate"]
+    networks: [database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    image: yuktione-customer:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile.customer
+    restart: unless-stopped
+    environment: *app-environment
+    networks: [database, frontend]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>process.exitCode=1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  gateway:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "${YUKTI_CAMPUS_IP:?Set the school host LAN address}:443:443"
+    volumes:
+      - ./deploy/customer/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - type: bind
+        source: ${YUKTI_TLS_DIR:-./.customer/tls}
+        target: /etc/yuktione/tls
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [frontend]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+networks:
+  frontend:
+  database:
+    internal: true
+
+volumes:
+  school-data:
